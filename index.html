@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Сердце Зари — фэнтезийная RPG</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="frame">
+    <div id="titlebar">⚔ СЕРДЦЕ ЗАРИ <span>· демо-версия 0.9 · 1998</span></div>
+
+    <canvas id="screen" width="320" height="200"></canvas>
+
+    <div id="dialogue" class="hidden">
+      <canvas id="dlg-portrait" width="64" height="64"></canvas>
+      <div id="dlg-body">
+        <div id="dlg-name"></div>
+        <div id="dlg-text"></div>
+      </div>
+      <div id="dlg-controls">
+        <button id="dlg-next">Далее ▸</button>
+      </div>
+      <div id="dlg-choices"></div>
+    </div>
+
+    <div id="battle-ui" class="hidden">
+      <div id="battle-log"></div>
+      <div id="battle-menu">
+        <div id="actor-label"></div>
+        <div id="cmd-buttons"></div>
+        <div id="target-buttons"></div>
+      </div>
+    </div>
+
+    <div id="map-panel" class="hidden">
+      <div class="panel-title">Карта — куда направимся?</div>
+      <div id="loc-list"></div>
+    </div>
+
+    <div id="title-menu" class="hidden">
+      <button id="btn-continue">▶ Продолжить игру</button>
+      <button id="btn-new">✦ Новая игра</button>
+      <button id="btn-editor">✎ Редактор сюжета</button>
+    </div>
+
+    <div id="hud">
+      <div id="party-hud"></div>
+      <div id="hud-right">
+        <button id="btn-save">💾 Сохранить</button>
+        <button id="btn-load">📂 Загрузить</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editor" class="hidden">
+    <div id="ed-title">✎ Редактор сюжета <button id="ed-close">✕</button></div>
+    <div id="ed-row">
+      <label>Сцена:
+        <select id="ed-scene"></select>
+      </label>
+      <button id="ed-save">Сохранить правку</button>
+      <button id="ed-reset">Сбросить всё</button>
+      <button id="ed-export">Экспорт JSON</button>
+      <button id="ed-import">Импорт</button>
+    </div>
+    <textarea id="ed-json" spellcheck="false"></textarea>
+    <div id="ed-ai-row">
+      <textarea id="ed-instruction" placeholder="Инструкция для ИИ: например «сделай диалог мрачнее и добавь ремарку о дрожащем свете факелов»..."></textarea>
+      <button id="ed-ai">✦ AI-правка</button>
+      <div id="ed-status">ИИ-правка работает через локальный сервер (server.py) и OPENCODE_API_KEY.</div>
+    </div>
+  </div>
+</div>
+
+<script src="js/sprites.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/editor.js"></script>
+</body>
+</html>
