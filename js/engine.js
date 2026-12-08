@@ -26,7 +26,7 @@ const WHO_NAMES = {
   narr: 'Рассказчик', hero: 'Эйрен', liara: 'Лиара',
   king: 'Король Аларик', merchant: 'Марко', shadow: "Ксар'гул"
 };
-const WHO_SPRITES = {hero: 'hero', liara: 'liara', king: 'king', merchant: 'merchant', shadow: 'shadow'};
+const WHO_SPRITES = {hero: 'hero', liara: 'liara', king: 'king', merchant: 'merchant', shadow: 'shadow', narr: 'heart'};
 
 /* ---------- состояние ---------- */
 let STORY = null;
@@ -271,6 +271,11 @@ function startBattle(spec) {
   $('battle-ui').classList.remove('hidden');
   $('battle-log').innerHTML = '';
   log(`Появляются враги: ${battle.enemies.map((e) => e.name).join(', ')}!`);
+  if (!S.flags.tips) {
+    S.flags.tips = true;
+    log('Совет: выберите действие, затем кликните цель. Магия сильнее удара, но тратит MP.');
+    log('Лечение восстанавливает HP. Защита — половина урона до конца раунда. HP/MP отряда — внизу экрана.');
+  }
   battle.queue = aliveParty().map((p) => ({actor: p, action: null}));
   promptCommands();
   saveGame();
@@ -439,10 +444,10 @@ function battleLose() {
 function drawScene(ctx) {
   const sc = sceneState ? sceneState.sc : {bg: 'castle'};
   Bg.draw(ctx, sc.bg || 'castle', 320, 200, animT >> 4);
-  Sprites.draw(ctx, 'hero', 24, 116, 4);
+  Sprites.draw(ctx, 'hero', 30, 122, 3);
   const line = sceneState && (sc.lines || [])[sceneState.idx];
   const sprite = line && WHO_SPRITES[line.who];
-  if (sprite && sprite !== 'hero') Sprites.draw(ctx, sprite, 232, 116, 4);
+  if (sprite && sprite !== 'hero' && sprite !== 'heart') Sprites.draw(ctx, sprite, 238, 122, 3);
   if (line && line.who === 'narr') Sprites.draw(ctx, 'heart', 250, 20, 2);
 }
 
@@ -472,44 +477,88 @@ function drawBattle(ctx) {
   });
 }
 
-function drawCenteredText(ctx, text, y, size = 10, color = '#ffe14d') {
-  ctx.font = `bold ${size}px monospace`;
+function objectiveText() {
+  if (!S) return 'новая игра';
+  if (!S.flags.quest) return 'принять поручение короля (Замок Аргенхольм)';
+  if (!S.flags.cave_open) return 'разведать Тёмный лес и Деревню Ветров';
+  if (!S.flags.sanctum_open) return 'пройти Пещеры Пепла';
+  return 'сразиться с Тенью в Святилище';
+}
+
+function overlayText(ctx, text, yReal, size = 18, color = '#ffe14d') {
+  ctx.font = `bold ${size}px "Trebuchet MS", Tahoma, sans-serif`;
   ctx.textAlign = 'center';
   ctx.fillStyle = color;
-  ctx.fillText(text, 160, y);
+  ctx.fillText(text, 320, yReal);
+}
+
+function drawMapMarkers(ctx) {
+  const icons = {castle: '\u{1F3F0}', forest: '\u{1F332}', town: '\u{1F3D8}', cave: '\u{26F0}', sanctum: '\u{1F52E}'};
+  for (const loc of unlockedLocations()) {
+    const rx = loc.x * 2, ry = loc.y * 2;
+    ctx.textAlign = 'center';
+    if (S && loc.id === S.sceneId) {
+      ctx.fillStyle = '#ffe14d88';
+      ctx.beginPath();
+      ctx.arc(rx, ry - 4, 22 + (animT % 20) / 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.font = '22px sans-serif';
+    ctx.fillText(icons[loc.id] || '\u2B50', rx, ry + 8);
+    ctx.font = 'bold 13px Tahoma, sans-serif';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#16240e';
+    ctx.strokeText(loc.name, rx, ry + 32);
+    ctx.fillStyle = '#f8f4e8';
+    ctx.fillText(loc.name, rx, ry + 32);
+  }
 }
 
 function render() {
   animT++;
   const ctx = $('screen').getContext('2d');
   ctx.imageSmoothingEnabled = false;
+  ctx.save();
+  ctx.scale(2, 2);   // мир рисуется в «виртуальных» пикселях 320x200
   if (mode === 'title') {
     Bg.draw(ctx, 'castle', 320, 200, animT >> 4);
-    drawCenteredText(ctx, 'СЕРДЦЕ ЗАРИ', 40, 20);
-    drawCenteredText(ctx, 'фэнтезийная RPG · демо 1998', 58, 9, '#c8c8e8');
-    Sprites.draw(ctx, 'heart', 144, 68, 2);
-    drawCenteredText(ctx, 'сюжет можно править прямо в игре', 120, 8, '#8cc8ff');
+    Sprites.draw(ctx, 'heart', 136, 72, 3);
   } else if (mode === 'map') {
-    Bg.drawMap(ctx, unlockedLocations(), S ? S.sceneId : null, animT >> 5);
-    drawCenteredText(ctx, 'КАРТА АРГЕНХОЛЬМА — выбери путь', 12, 9);
+    Bg.drawMap(ctx, null, null, animT >> 5);
   } else if (mode === 'scene') {
     drawScene(ctx);
   } else if (mode === 'battle') {
     drawBattle(ctx);
-    drawCenteredText(ctx, `РАУНД ${battle ? battle.turn : 1}`, 12, 9);
   } else if (mode === 'gameover') {
     Bg.draw(ctx, 'sanctum', 320, 200, animT >> 4);
     ctx.fillStyle = '#00000088';
     ctx.fillRect(0, 0, 320, 200);
-    drawCenteredText(ctx, 'ТЬМА ПОБЕДИЛА', 92, 18, '#e8543f');
-    drawCenteredText(ctx, 'но у вас есть ещё одна попытка', 112, 9, '#e8e8f8');
   } else if (mode === 'victory') {
     Bg.draw(ctx, 'castle', 320, 200, animT >> 4);
-    Sprites.draw(ctx, 'heart', 136, 30, 3);
-    drawCenteredText(ctx, 'РАССВЕТ ВЕРНУЛСЯ', 92, 16, '#ffe14d');
-    if (S) drawCenteredText(ctx, `уровень ${S.party[0].level} · золото ${S.gold} · сцен ${S.steps}`, 112, 9, '#e8e8f8');
+    Sprites.draw(ctx, 'heart', 132, 34, 3);
   }
-  if (animT % 12 === 0) updateHud();
+  ctx.restore();
+
+  /* текст поверх графики в полном разрешении — чёткий, без мыла */
+  if (mode === 'title') {
+    overlayText(ctx, '\u0421\u0415\u0420\u0414\u0426\u0415 \u0417\u0410\u0420\u0418', 82, 42);
+    overlayText(ctx, '\u0444\u044D\u043D\u0442\u0435\u0437\u0438\u0439\u043D\u0430\u044F RPG \u00B7 \u0434\u0435\u043C\u043E 1998', 116, 16, '#c8c8e8');
+    overlayText(ctx, '\u0441\u044E\u0436\u0435\u0442 \u043C\u043E\u0436\u043D\u043E \u043F\u0440\u0430\u0432\u0438\u0442\u044C \u043F\u0440\u044F\u043C\u043E \u0432 \u0438\u0433\u0440\u0435', 262, 15, '#8cc8ff');
+    overlayText(ctx, '\u043A\u043D\u043E\u043F\u043A\u0430 \u00AB? \u041F\u043E\u043C\u043E\u0449\u044C\u00BB \u2014 \u043A\u0430\u043A \u0438\u0433\u0440\u0430\u0442\u044C', 288, 14, '#8c84b0');
+  } else if (mode === 'map') {
+    overlayText(ctx, '\u041A\u0410\u0420\u0422\u0410 \u0410\u0420\u0413\u0415\u041D\u0425\u041E\u041B\u042C\u041C\u0410', 36, 24);
+    overlayText(ctx, '\u0426\u0435\u043B\u044C: ' + objectiveText(), 62, 15, '#f8f4e8');
+    drawMapMarkers(ctx);
+  } else if (mode === 'battle') {
+    overlayText(ctx, `\u0420\u0410\u0423\u041D\u0414 ${battle ? battle.turn : 1}`, 30, 16);
+  } else if (mode === 'gameover') {
+    overlayText(ctx, '\u0422\u042C\u041C\u0410 \u041F\u041E\u0411\u0415\u0414\u0418\u041B\u0410', 180, 40, '#e8543f');
+    overlayText(ctx, '\u043D\u043E \u0443 \u0432\u0430\u0441 \u0435\u0441\u0442\u044C \u0435\u0449\u0451 \u043E\u0434\u043D\u0430 \u043F\u043E\u043F\u044B\u0442\u043A\u0430', 224, 17, '#e8e8f8');
+  } else if (mode === 'victory') {
+    overlayText(ctx, '\u0420\u0410\u0421\u0421\u0412\u0415\u0422 \u0412\u0415\u0420\u041D\u0423\u041B\u0421\u042F', 188, 34, '#ffe14d');
+    if (S) overlayText(ctx, `\u0443\u0440\u043E\u0432\u0435\u043D\u044C ${S.party[0].level} \u00B7 \u0437\u043E\u043B\u043E\u0442\u043E ${S.gold} \u00B7 \u0448\u0430\u0433\u043E\u0432 ${S.steps}`, 226, 15, '#e8e8f8');
+  }
+  updateHud();   // HUD каждый кадр — дёшево и надёжно
 }
 
 function updateHud() {
@@ -517,15 +566,18 @@ function updateHud() {
   $('party-hud').innerHTML = S.party.map((p) => {
     const hpPct = Math.round(100 * p.hp / p.maxHp);
     const mpPct = Math.round(100 * p.mp / p.maxMp);
-    return `<div class="unit"><b>${p.name}</b> ур.${p.level}
-      <span class="bar"><span class="hp" style="width:${hpPct}%"></span></span> ${p.hp}/${p.maxHp}
-      <span class="bar mp"><span style="width:${mpPct}%"></span></span> ${p.mp}/${p.maxMp}</div>`;
-  }).join('') + `<div class="unit gold">Золото: ${S.gold} · Зелья: ${S.items.potion || 0} · Эликсиры: ${S.items.ether || 0}</div>`;
+    return `<div class="unit"><b>${p.name}</b> <span class="lvl">\u0443\u0440. ${p.level}</span>
+      <span class="stat">HP</span><span class="bar"><span class="hp" style="width:${hpPct}%"></span></span><span class="num">${p.hp}/${p.maxHp}</span>
+      <span class="stat">MP</span><span class="bar mp"><span style="width:${mpPct}%"></span></span><span class="num">${p.mp}/${p.maxMp}</span></div>`;
+  }).join('') + `<div class="unit gold">\u{1F4B0} ${S.gold} \u00B7 \u{1F9EA} \u0417\u0435\u043B\u044C\u044F: ${S.items.potion || 0} \u00B7 \u{1F4A7} \u042D\u043B\u0438\u043A\u0441\u0438\u0440\u044B: ${S.items.ether || 0} \u00B7 <b>\u0426\u0435\u043B\u044C:</b> ${objectiveText()}</div>`;
 }
+
 
 /* ---------- ввод ---------- */
 function bindUI() {
   $('dlg-next').onclick = advanceScene;
+  $('btn-help').onclick = () => $('help').classList.remove('hidden');
+  $('help-close').onclick = () => $('help').classList.add('hidden');
   $('btn-continue').onclick = loadGame;
   $('btn-new').onclick = newGame;
   $('btn-save').onclick = () => { saveGame(); $('hud-right').classList.add('flash'); setTimeout(() => $('hud-right').classList.remove('flash'), 300); };

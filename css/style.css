@@ -34,7 +34,7 @@ body {
 
 #screen {
   display: block;
-  width: 960px;
+  width: 640px;
   max-width: calc(100vw - 60px);
   height: auto;
   margin: 8px 0;
@@ -108,8 +108,11 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .unit { font-size: 12px; }
 .unit b { color: #ffd44d; }
 .unit.gold { color: #c8c0e8; }
+.stat { color: #8cc8ff; font-size: 11px; margin: 0 2px 0 8px; }
+.num { color: #d8d4e8; font-size: 11px; margin-left: 4px; }
+.lvl { color: #c8c0e8; font-size: 11px; }
 .bar {
-  display: inline-block; width: 110px; height: 9px;
+  display: inline-block; width: 130px; height: 12px;
   background: #241c40; border: 1px solid #4c3a8c; vertical-align: middle;
   margin: 0 4px;
 }
@@ -117,6 +120,14 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .bar.mp span { background: linear-gradient(180deg, #7ab8f0, #3c6cc8); }
 #hud-right { display: flex; gap: 8px; }
 #hud-right.flash button { background: linear-gradient(180deg, #9c8c2c, #6c5c1c); }
+
+/* помощь */
+#help {
+  width: 560px; max-width: calc(100vw - 40px); padding: 10px;
+  max-height: 92vh; overflow-y: auto;
+}
+.help-body { line-height: 1.6; color: #e8e4f8; }
+.help-body b { color: #ffd44d; }
 
 /* редактор */
 #editor {
